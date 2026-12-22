@@ -233,24 +233,44 @@ namespace PalletMaster
 
                 PalletMaster.Searcher.CheckUnique();
                 PalletMaster.RefreshListView();
+
+                var defaultSkillList = Proccess.GetSkillSet();
+                PalletMaster.Searcher.SetDefaultSkills(defaultSkillList);
+
+                if (PalletMaster.Setting.charaNameToUserNameFlg)
+                    PalletMaster.Setting.userName = PalletMaster.Searcher.characterInfos.characterName;
             }
-
-            var defaultSkillList = Proccess.GetSkillSet();
-            PalletMaster.Searcher.SetDefaultSkills(defaultSkillList);
-
-            if (PalletMaster.Setting.charaNameToUserNameFlg)
-                PalletMaster.Setting.userName = PalletMaster.Searcher.characterInfos.characterName;
         }
 
         //ロード→チャッパレ形式を押した時の制御
         private void チャッパレ形式ToolStripMenuItem1_Click(object sender, EventArgs e)
         {
             ChpFileImport chpFileImport = new ChpFileImport();
-            PalletMaster.Searcher = chpFileImport.ChpDataImport().ConversionToSearcher();
+            Searcher searcher;
+            try
+            {
+                var chpSearcher = chpFileImport.ChpDataImport();
+                if (chpSearcher == null) return;
+                searcher = chpSearcher.ConversionToSearcher();
+            }
+            catch (Exception exc)
+            {
+                IOHelper.ShowLoadError(exc);
+                return;
+            }
+
+            PalletMaster.Searcher = searcher;
             if (PalletMaster.Setting.charaNameToUserNameFlg)
                 PalletMaster.Setting.userName = PalletMaster.Searcher.characterInfos.characterName;
 
             PalletMaster.RefreshListView();
+        }
+
+        //読み込んだデータに必須項目があるか確認する
+        private static void CheckCharacter(Character character)
+        {
+            if (character == null || character.abilityValues == null || character.characterInfos == null)
+                throw new FormatException("能力値または探索者情報がありません。旧形式のパレマスファイルには対応していません。");
         }
 
         //パレマス形式読み取り関数
@@ -272,8 +292,10 @@ namespace PalletMaster
             {
                 try
                 {
-                    string json = System.IO.File.ReadAllText(ofDialog.FileName, Encoding.GetEncoding("UTF-8"));
+                    //UTF-8として不正なファイルは例外にして、Shift_JISで読み直す
+                    string json = System.IO.File.ReadAllText(ofDialog.FileName, new UTF8Encoding(false, true));
                     m_d.d = JsonConvert.DeserializeObject<Character>(json);
+                    CheckCharacter(m_d.d);
                     m_d.f = true;
                     return m_d;
                 }
@@ -282,6 +304,7 @@ namespace PalletMaster
                     {
                         string json = System.IO.File.ReadAllText(ofDialog.FileName, Encoding.GetEncoding("Shift_JIS"));
                         m_d.d = JsonConvert.DeserializeObject<Character>(json);
+                        CheckCharacter(m_d.d);
                         m_d.f = true;
                         return m_d;
                     }
@@ -325,8 +348,9 @@ namespace PalletMaster
 
             if (u_form.m_txtDataImportFlg == 2)
             {
-                PalletMaster.Searcher.skills = new List<Skill>();
-                PalletMaster.Searcher = IOHelper.charaBankTxtFileRead();
+                var searcher = IOHelper.charaBankTxtFileRead();
+                if (searcher == null) return;
+                PalletMaster.Searcher = searcher;
                 PalletMaster.AbilityDataSet();
 
                 sanControl.SetSanText(PalletMaster.Searcher.characterInfos.SAN.ToString()); //SAN情報の入力
@@ -337,8 +361,9 @@ namespace PalletMaster
             }
             else if (u_form.m_txtDataImportFlg == 1)
             {
-                PalletMaster.Searcher.skills = new List<Skill>();
-                PalletMaster.Searcher = IOHelper.charaBankTxtDataRead(u_form.m_txtData);
+                var searcher = IOHelper.charaBankTxtDataRead(u_form.m_txtData);
+                if (searcher == null) return;
+                PalletMaster.Searcher = searcher;
                 PalletMaster.AbilityDataSet();
 
                 sanControl.SetSanText(PalletMaster.Searcher.characterInfos.SAN.ToString()); //SAN情報の入力
@@ -359,8 +384,11 @@ namespace PalletMaster
 
             TopMost = PalletMaster.Setting.checkTopMostFlg;
 
-            if (u_form.m_URL != "")
-                PalletMaster.Searcher = IOHelper.charaArchiveHTMLRead(u_form.m_URL);
+            if (u_form.m_URL == "") return;
+
+            var searcher = IOHelper.charaArchiveHTMLRead(u_form.m_URL);
+            if (searcher == null) return;
+            PalletMaster.Searcher = searcher;
 
             PalletMaster.AbilityDataSet();
 

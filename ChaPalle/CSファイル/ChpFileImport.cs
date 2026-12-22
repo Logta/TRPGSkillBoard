@@ -98,11 +98,12 @@ namespace PalletMaster
             internal bool f;
         }
 
+        //キャンセルや失敗のときはnullを返す
         public ChpSearcher ChpDataImport()
         {
             chpLoad m_d;
             m_d = ImportChpFromJSON();
-            if (!m_d.f) return new ChpSearcher();
+            if (!m_d.f) return null;
             
             var defaultSkillList = Proccess.ReadCSVToDictionary(System.AppDomain.CurrentDomain.BaseDirectory + "defaultSkill.csv");
             return SetSearcher(m_d.d).SetDefaultSkills(defaultSkillList);
