@@ -127,7 +127,7 @@ namespace PalletMaster
         private void textDEX_TextChanged(object sender, EventArgs e)
         {
             int dex;
-            if (int.TryParse(textPOW.Text, out dex))
+            if (int.TryParse(textDEX.Text, out dex))
             {
                 newCharacter.Searcher.skills.Where(item => item.name == "回避").ToList().ForEach(item => item.value = dex * 2);
                 refreshSkillListView();
@@ -137,7 +137,7 @@ namespace PalletMaster
         private void textEDU_TextChanged(object sender, EventArgs e)
         {
             int edu;
-            if (int.TryParse(textPOW.Text, out edu))
+            if (int.TryParse(textEDU.Text, out edu))
             {
                 newCharacter.Searcher.skills.Where(item => item.name == "言語").ToList().ForEach(item => item.value = edu * 1);
                 newCharacter.Searcher.skills.Where(item => item.name == "母国語").ToList().ForEach(item => item.value = edu * 5);
@@ -150,7 +150,7 @@ namespace PalletMaster
         private void textINT_TextChanged(object sender, EventArgs e)
         {
             int @int;
-            if (int.TryParse(textPOW.Text, out @int))
+            if (int.TryParse(textINT.Text, out @int))
             {
                 interestMaxPoint.Text = (@int * 10).ToString();
             }
@@ -172,8 +172,8 @@ namespace PalletMaster
             int con, siz;
             if (!int.TryParse(textCON.Text, out con) || !int.TryParse(textSIZ.Text, out siz)) return;
             
-            newCharacter.Searcher.characterInfos.HP = con + siz*2;
-            labelHP.Text = (con + siz*2).ToString();
+            newCharacter.Searcher.characterInfos.HP = (con + siz) / 2;
+            labelHP.Text = ((con + siz) / 2).ToString();
         }
 
         private void textSIZ_TextChanged(object sender, EventArgs e)
@@ -181,8 +181,8 @@ namespace PalletMaster
             int con, siz;
             if (!int.TryParse(textCON.Text, out con) || !int.TryParse(textSIZ.Text, out siz)) return;
             
-            newCharacter.Searcher.characterInfos.HP = con + siz*2;
-            labelHP.Text = (con + siz*2).ToString();
+            newCharacter.Searcher.characterInfos.HP = (con + siz) / 2;
+            labelHP.Text = ((con + siz) / 2).ToString();
         }
 
         private void textSTR_TextChanged(object sender, EventArgs e)
@@ -292,8 +292,26 @@ namespace PalletMaster
             checkPointButton();
         }
 
+        //能力値の欄が数字ならその値を、数字でなければ元の値を返す
+        private static int readAbility(string text, int current)
+        {
+            return int.TryParse(text, out var value) ? value : current;
+        }
+
         private void buttonCreate_Click(object sender, EventArgs e)
         {
+            //手で変えた能力値を反映し、能力値で決まる技能とダメージボーナスを計算し直す
+            var ability = newCharacter.Searcher.abilityValues;
+            ability.STR = readAbility(textSTR.Text, ability.STR);
+            ability.CON = readAbility(textCON.Text, ability.CON);
+            ability.POW = readAbility(textPOW.Text, ability.POW);
+            ability.DEX = readAbility(textDEX.Text, ability.DEX);
+            ability.APP = readAbility(textAPP.Text, ability.APP);
+            ability.SIZ = readAbility(textSIZ.Text, ability.SIZ);
+            ability.INT = readAbility(textINT.Text, ability.INT);
+            ability.EDU = readAbility(textEDU.Text, ability.EDU);
+            newCharacter.Searcher = PalletMaster.AbilityDataSet(newCharacter.Searcher);
+
             double num;
             newCharacter.Searcher.backgroundString = richTextBoxBackgroung.Text;
             newCharacter.Searcher.characterInfos.job = textBoxOccupation.Text;
