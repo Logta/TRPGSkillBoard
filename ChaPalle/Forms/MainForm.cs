@@ -40,6 +40,12 @@ namespace PalletMaster
                 Setting = IOHelper.toLoadSetting()
             };
 
+            //フォントが未設定の場合は、フォームの既定のフォントを使う
+            if (string.IsNullOrEmpty(PalletMaster.Setting.font))
+                PalletMaster.Setting.font = this.Font.Name;
+            if (PalletMaster.Setting.fontSize <= 0)
+                PalletMaster.Setting.fontSize = (int)this.Font.Size;
+
             var templeteTextSelected = PalletMaster.Setting.useBCDiceAPIFlg ||
                 PalletMaster.Setting.offlineMode;
             skillControl.SetButtonTempleteUserCopyName
