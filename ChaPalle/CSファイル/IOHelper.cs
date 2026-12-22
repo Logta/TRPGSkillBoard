@@ -15,10 +15,19 @@ namespace PalletMaster
     class IOHelper
     {
 
-        //キャラクター保管所からtxtファイル読込
+        //読込に失敗したことを表示する
+        public static void ShowLoadError(Exception e)
+        {
+            MessageBox.Show("読み込み時エラーが発生しました。\n" + e.Message,
+            "エラー",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Error);
+        }
+
+        //キャラクター保管所からtxtファイル読込(キャンセルや失敗のときはnullを返す)
         public Searcher charaBankTxtFileRead()
         {
-            var searcher = new Searcher();
+            Searcher searcher = null;
 
             string line = "";
             var al = new List<string>();
@@ -50,11 +59,13 @@ namespace PalletMaster
                     }
 
                     searcher = toChangeTxtToData(al);
+                    searcher.CheckUnique(); //技能値が初期値かそうでないか判定をする
 
                 }
                 catch (Exception ee)
                 {
-                    Console.WriteLine(ee.Message);
+                    searcher = null;
+                    ShowLoadError(ee);
                 }
             }
             else
@@ -64,12 +75,11 @@ namespace PalletMaster
 
             // オブジェクトを破棄する
             ofDialog.Dispose();
-            searcher.CheckUnique(); //技能値が初期値かそうでないか判定をする
 
             return searcher;
         }
 
-        //キャラクター保管所からtxtデータ読込
+        //キャラクター保管所からtxtデータ読込(失敗のときはnullを返す)
         public Searcher charaBankTxtDataRead(string m_txtData)
         {
             var al = new List<string>();
@@ -82,7 +92,15 @@ namespace PalletMaster
                 al.Add(lines[i]);
             }
 
-            return toChangeTxtToData(al);
+            try
+            {
+                return toChangeTxtToData(al);
+            }
+            catch (Exception e)
+            {
+                ShowLoadError(e);
+                return null;
+            }
         }
 
         //キャラクター保管所のtxtデータをキャラクターデータに成形
@@ -93,6 +111,7 @@ namespace PalletMaster
 
             char[] del = { '-', '-', '《', '》', '：', '/', ' ', '％', '　', '●' };
             string importFlg = "base";
+            bool hasAbility = false; //能力値の行があったかどうか
             foreach (string charaLine in al)
             {
                 string[] arr = charaLine.Split(del, StringSplitOptions.RemoveEmptyEntries);
@@ -153,6 +172,7 @@ namespace PalletMaster
                             searcher.abilityValues.EDU = int.TryParse(arr[8], out num) ? num : 0;
                             searcher.characterInfos.HP = int.TryParse(arr[9], out num) ? num : 0;
                             searcher.characterInfos.MP = int.TryParse(arr[10], out num) ? num : 0;
+                            hasAbility = true;
                         }
 
                         else
@@ -236,6 +256,9 @@ namespace PalletMaster
                 }
             }
 
+            if (!hasAbility)
+                throw new FormatException("能力値(=合計=の行)が見つかりません。");
+
             return searcher;
         }
 
@@ -246,7 +269,7 @@ namespace PalletMaster
             return searcher;
         }
 
-        //キャラクターアーカイブスからキャラクターデータを読込
+        //キャラクターアーカイブスからキャラクターデータを読込(失敗のときはnullを返す)
         public Searcher charaArchiveHTMLRead(string m_URL)
         {
             var searcher = new Searcher();
@@ -263,14 +286,11 @@ namespace PalletMaster
                 searcher = ImportCharacterByAngleSharp(html, searcher);
 
             }
-            catch (WebException exc)
+            catch (Exception exc)
             {
-                Console.WriteLine(exc.Message);
+                ShowLoadError(exc);
+                return null;
             }
-            catch(NullReferenceException exc)
-            {
-                Console.WriteLine(exc.Message);
-            }               
             searcher.CheckUnique(); //技能値が初期値かそうでないか判定をする
             return searcher;
         }

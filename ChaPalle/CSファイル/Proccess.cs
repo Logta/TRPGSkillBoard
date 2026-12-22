@@ -206,23 +206,44 @@ namespace PalletMaster
             
         }
 
+        //ダイスの式を振った結果を文字列で返す
+        //「1d100<=50 目星」「CCB<=50」「1d10」と、それぞれの先頭に「/r 」が付いた形を扱う
+        private static string GetRollResult(string text)
+        {
+            if (text.StartsWith("/r ", StringComparison.Ordinal)) text = text.Substring(3);
+
+            var index = text.IndexOf("<=", StringComparison.Ordinal);
+            if (index < 0) return TotalDice(text).Sum().ToString();
+
+            //判定値の後ろには、空白で区切って技能名が付くことがある
+            var skillValue = int.Parse(text.Substring(index + 2).TrimStart().Split(' ')[0]);
+            var dice = text.Substring(0, index).Trim();
+            if (dice == "CCB") dice = "1d100";
+            var isD100 = dice.ToLower() == "1d100";
+
+            var diceValue = TotalDice(dice).Sum();
+            if (diceValue > skillValue)
+                return "失敗 ： Dice" + diceValue + "> Skill" + skillValue;
+            if (isD100 && diceValue <= 5)
+                return "クリティカル ： Dice" + diceValue;
+            return "成功 ： Dice" + diceValue + "<= Skill" + skillValue;
+        }
+
         internal void ShowResultDialog(string text, string skill)
         {
-            string[] separatingStrings = { "<=" };
-            var list = text.Split(separatingStrings, System.StringSplitOptions.RemoveEmptyEntries);
-
-            string result = "";
-            if (list.Count() == 1)
-                result = TotalDice(text).Sum().ToString();
-            else if (list[0] == "CCB")
+            string result;
+            try
             {
-                var diceValue = TotalDice("1D100")[0];
-                result = diceValue <= 5 ?
-                    "クリティカル ： Dice" + diceValue : diceValue > int.Parse(list[1]) ?
-                    "失敗 ： Dice" + diceValue + "> Skill" + list[1] :
-                    "成功 ： Dice" + diceValue + "<= Skill" + list[1];
+                result = GetRollResult(text);
             }
-
+            catch (Exception e) when (e is FormatException || e is OverflowException)
+            {
+                MessageBox.Show("計算できない式です。\n" + text,
+                "エラー",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+                return;
+            }
 
             DiceResult u_form = new DiceResult();
             u_form.set(result, skill);
