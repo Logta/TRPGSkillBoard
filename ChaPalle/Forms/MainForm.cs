@@ -146,10 +146,25 @@ namespace PalletMaster
             }
         }
         
+        //SAN欄の値をキャラクターへ反映する(数字でないときは元の値のまま)
+        private void ApplySanText()
+        {
+            if (int.TryParse(sanControl.GetSanText(), out var num))
+                PalletMaster.Searcher.characterInfos.SAN = num;
+        }
+
+        //キャラクターを切り替えたときに、SAN・HP・ダメージボーナスの表示を合わせる
+        private void ShowSearcherStatus()
+        {
+            sanControl.SetSanText(PalletMaster.Searcher.characterInfos.SAN.ToString());
+            fightControl.SetFightText(PalletMaster.Searcher.characterInfos.HP.ToString());
+            fightControl.SetFightDamageBonusText(PalletMaster.Searcher.characterInfos.damageBonus);
+        }
+
         //キャラを押したときの制御
         private void userToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            PalletMaster.Searcher.characterInfos.SAN = (int.TryParse(sanControl.GetSanText(), out var num)) ? num : 0;
+            ApplySanText();
 
             CharaInfoForm u_form = new CharaInfoForm(PalletMaster.Searcher)
             {
@@ -190,9 +205,7 @@ namespace PalletMaster
             if (sfd.ShowDialog() == DialogResult.OK)
             {
 
-                if (sanControl.GetSanText() == "")
-                    PalletMaster.Searcher.characterInfos.SAN = 
-                        int.TryParse(sanControl.GetSanText(), out var num) ? num : 0;
+                ApplySanText();
 
                 System.IO.Stream stream;
                 stream = sfd.OpenFile();
@@ -264,6 +277,7 @@ namespace PalletMaster
                 PalletMaster.Setting.userName = PalletMaster.Searcher.characterInfos.characterName;
 
             PalletMaster.RefreshListView();
+            ShowSearcherStatus();
         }
 
         //読み込んだデータに必須項目があるか確認する
@@ -493,9 +507,11 @@ namespace PalletMaster
             };
             TopMost = false;
             Visible = false;
+            var before = PalletMaster.Searcher;
             if (u_form.setSkillSet) u_form.ShowDialog();
 
             RefreshList();
+            if (PalletMaster.Searcher != before) ShowSearcherStatus();
             TopMost = PalletMaster.Setting.checkTopMostFlg;
             Visible = true;
         }

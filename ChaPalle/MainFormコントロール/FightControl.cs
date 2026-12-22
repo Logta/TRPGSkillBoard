@@ -123,7 +123,10 @@ namespace PalletMaster
 
             if (int.TryParse(labelHPValue.Text, out hp) &&
                 int.TryParse(comboBoxHPValue.Text, out hpDiff))
+            {
                 labelHPValue.Text = Convert.ToString(hp + hpDiff);
+                PalletMaster.Searcher.characterInfos.HP = hp + hpDiff;
+            }
         }
 
         private void buttonHPMinus_Click(object sender, EventArgs e)
@@ -135,6 +138,7 @@ namespace PalletMaster
                 !int.TryParse(comboBoxHPValue.Text, out hpDiff)) return;
 
             labelHPValue.Text = Convert.ToString(hp - hpDiff);
+            PalletMaster.Searcher.characterInfos.HP = (int)hp - hpDiff;
 
             if (hp - hpDiff <= 2)
                 MessageBox.Show("気絶しました。", "気絶", MessageBoxButtons.OK);
